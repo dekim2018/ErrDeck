@@ -184,8 +184,9 @@ table.overview col.w-up { width: 92px; }
 table.overview col.w-metric { width: 72px; }
 table.overview col.w-link { width: 84px; }
 table.overview .project-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-table.overview .no-metrics { text-align: center; }
-table.overview .link { text-align: right; white-space: nowrap; }
+/* 프로젝트 열을 뺀 나머지 열은 제목과 값을 모두 가운데에 둔다. */
+table.overview :is(th, td):not(:first-child) { text-align: center; }
+table.overview .link { white-space: nowrap; }
 .signal { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; color: #fff; background: var(--neutral); }
 .signal[data-signal='OK'] { background: var(--ok); }
 .signal[data-signal='WARN'] { background: var(--warn); }

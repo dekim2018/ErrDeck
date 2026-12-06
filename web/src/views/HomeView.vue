@@ -84,7 +84,7 @@ onUnmounted(() => clearInterval(timer))
               <th class="num">p95</th>
               <th class="num">5xx</th>
               <th class="num">풀 대기</th>
-              <th></th>
+              <th class="link">링크</th>
             </tr>
           </thead>
           <tbody>
