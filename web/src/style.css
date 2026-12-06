@@ -144,7 +144,7 @@ ul.comments p { margin: 4px 0 0; white-space: pre-wrap; }
   .shell { grid-template-columns: 1fr; }
   .sidebar { min-height: auto; }
   .page { padding: 16px; }
-  table.issues th:nth-child(5), table.issues td:nth-child(5) { display: none; }
+  table.issues:not(.overview) th:nth-child(5), table.issues:not(.overview) td:nth-child(5) { display: none; }
 }
 
 ol.context { list-style: none; margin: 6px 0 2px; padding: 6px 0; background: var(--bg); border-radius: 4px; }
@@ -174,6 +174,18 @@ tr.selected td { background: color-mix(in srgb, var(--accent) 10%, transparent);
 .system-card { margin-bottom: 20px; }
 .system-card header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .system-card h2 { margin: 0; }
+/* 전체 보기 표. 열 너비를 고정해 시스템마다 열 위치를 같게 하고, 좁은 화면에서는 열을 숨기지 않고 가로로 스크롤한다. */
+.table-scroll { overflow-x: auto; }
+table.overview { table-layout: fixed; min-width: 960px; }
+table.overview col.w-count { width: 88px; }
+table.overview col.w-new { width: 104px; }
+table.overview col.w-monitor { width: 76px; }
+table.overview col.w-up { width: 92px; }
+table.overview col.w-metric { width: 72px; }
+table.overview col.w-link { width: 84px; }
+table.overview .project-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.overview .no-metrics { text-align: center; }
+table.overview .link { text-align: right; white-space: nowrap; }
 .signal { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; color: #fff; background: var(--neutral); }
 .signal[data-signal='OK'] { background: var(--ok); }
 .signal[data-signal='WARN'] { background: var(--warn); }

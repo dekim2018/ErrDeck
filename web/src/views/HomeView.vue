@@ -60,52 +60,69 @@ onUnmounted(() => clearInterval(timer))
         <span class="signal" :data-signal="s.signal">{{ signalText[s.signal] }}</span>
         <h2>{{ s.name }}</h2>
       </header>
-      <table class="issues">
-        <thead>
-          <tr>
-            <th>프로젝트</th>
-            <th class="num">미해결</th>
-            <th class="num">새 이슈(24h)</th>
-            <th class="num">모니터</th>
-            <th class="num">생존</th>
-            <th class="num">CPU</th>
-            <th class="num">힙</th>
-            <th class="num">p95</th>
-            <th class="num">5xx</th>
-            <th class="num">풀 대기</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="p in s.projects" :key="p.id">
-            <td>
-              <span class="signal dot" :data-signal="p.signal" :title="p.reasons.join(', ') || '정상'" />
-              <RouterLink :to="{ name: 'issues', params: { systemId: s.id, projectId: p.id } }">{{ p.slug }}</RouterLink>
-              <span class="muted"> {{ p.platform }}</span>
-              <div v-if="p.reasons.length" class="muted small">{{ p.reasons.join(' · ') }}</div>
-            </td>
-            <td class="num">{{ p.openIssues }}<span v-if="p.regressed" class="error"> (재발 {{ p.regressed }})</span></td>
-            <td class="num">{{ p.newIssues24h }}</td>
-            <td class="num">
-              <RouterLink :to="{ name: 'monitors', params: { systemId: s.id, projectId: p.id } }">
-                <span :class="{ error: p.monitorsDown > 0 }">{{ p.monitors - p.monitorsDown }}/{{ p.monitors }}</span>
-              </RouterLink>
-            </td>
-            <template v-if="p.card">
-              <td class="num" :class="{ error: warn(p.card, 'up') }">{{ p.card.up === 0 ? '없음' : '살아 있음' }}</td>
-              <td class="num" :class="{ error: warn(p.card, 'cpu') }">{{ percent(p.card.cpu) }}</td>
-              <td class="num" :class="{ error: warn(p.card, 'heap') }">{{ percent(p.card.heap) }}</td>
-              <td class="num">{{ p.card.p95Ms == null ? '–' : `${Math.round(p.card.p95Ms)}ms` }}</td>
-              <td class="num" :class="{ error: warn(p.card, 'errorRate') }">
-                {{ p.card.errorRate == null ? '–' : `${(p.card.errorRate * 100).toFixed(1)}%` }}
+      <div class="table-scroll">
+        <table class="issues overview">
+          <!-- 열 너비를 고정해 시스템마다 표가 달라도 열 위치가 같게 한다. 첫 열이 남는 너비를 받는다. -->
+          <colgroup>
+            <col />
+            <col class="w-count" />
+            <col class="w-new" />
+            <col class="w-monitor" />
+            <col class="w-up" />
+            <col class="w-metric" span="5" />
+            <col class="w-link" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>프로젝트</th>
+              <th class="num">미해결</th>
+              <th class="num">새 이슈(24h)</th>
+              <th class="num">모니터</th>
+              <th class="num">생존</th>
+              <th class="num">CPU</th>
+              <th class="num">힙</th>
+              <th class="num">p95</th>
+              <th class="num">5xx</th>
+              <th class="num">풀 대기</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in s.projects" :key="p.id">
+              <td class="project">
+                <div class="project-name" :title="`${p.slug} ${p.platform}`">
+                  <span class="signal dot" :data-signal="p.signal" :title="p.reasons.join(', ') || '정상'" />
+                  <RouterLink :to="{ name: 'issues', params: { systemId: s.id, projectId: p.id } }">{{ p.slug }}</RouterLink>
+                  <span class="muted"> {{ p.platform }}</span>
+                </div>
+                <div v-if="p.reasons.length" class="muted small">{{ p.reasons.join(' · ') }}</div>
               </td>
-              <td class="num" :class="{ error: warn(p.card, 'poolPending') }">{{ p.card.poolPending ?? '–' }}</td>
-            </template>
-            <td v-else colspan="6" class="muted small">{{ p.platform === 'vue' ? '브라우저 프로젝트는 서버 지표가 없다' : '지표 없음' }}</td>
-            <td><a v-if="grafana(p) && p.card" :href="grafana(p)!" target="_blank" rel="noopener">그라파나</a></td>
-          </tr>
-        </tbody>
-      </table>
+              <td class="num">
+                {{ p.openIssues }}
+                <div v-if="p.regressed" class="error small">재발 {{ p.regressed }}</div>
+              </td>
+              <td class="num">{{ p.newIssues24h }}</td>
+              <td class="num">
+                <RouterLink :to="{ name: 'monitors', params: { systemId: s.id, projectId: p.id } }">
+                  <span :class="{ error: p.monitorsDown > 0 }">{{ p.monitors - p.monitorsDown }}/{{ p.monitors }}</span>
+                </RouterLink>
+              </td>
+              <template v-if="p.card">
+                <td class="num" :class="{ error: warn(p.card, 'up') }">{{ p.card.up === 0 ? '없음' : '살아 있음' }}</td>
+                <td class="num" :class="{ error: warn(p.card, 'cpu') }">{{ percent(p.card.cpu) }}</td>
+                <td class="num" :class="{ error: warn(p.card, 'heap') }">{{ percent(p.card.heap) }}</td>
+                <td class="num">{{ p.card.p95Ms == null ? '–' : `${Math.round(p.card.p95Ms)}ms` }}</td>
+                <td class="num" :class="{ error: warn(p.card, 'errorRate') }">
+                  {{ p.card.errorRate == null ? '–' : `${(p.card.errorRate * 100).toFixed(1)}%` }}
+                </td>
+                <td class="num" :class="{ error: warn(p.card, 'poolPending') }">{{ p.card.poolPending ?? '–' }}</td>
+              </template>
+              <td v-else colspan="6" class="muted small no-metrics">{{ p.platform === 'vue' ? '브라우저 프로젝트는 서버 지표가 없다' : '지표 없음' }}</td>
+              <td class="link"><a v-if="grafana(p) && p.card" :href="grafana(p)!" target="_blank" rel="noopener">그라파나</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </article>
   </section>
 </template>
