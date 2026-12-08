@@ -382,13 +382,3 @@ ErrDeck/
 | [docs/DEPLOY-OCI.md](docs/DEPLOY-OCI.md) | 오라클 무료 서버 배포 절차 |
 | [docs/CHOICES.md](docs/CHOICES.md) | 작업 중에 추천안으로 정한 것과 이유. 나중에 검토할 목록 |
 | [docs/WORKFLOW.md](docs/WORKFLOW.md) | 작업 절차, 작업 목록, 진행 체크 |
-
-## 진행 상황
-
-작업 26개 중 24개를 마쳤습니다. 팬파라이브와 CoPage는 같은 맥에서 SDK를 붙여 에러, 추적, 요약 카드가 통합 화면에 보이는 것까지 확인했습니다. 남은 것은 오라클 서버 배포(25, 설정과 절차는 준비됨)와 2코어에서의 재측정입니다. 로컬 쿠버네티스(26)는 하지 않기로 했습니다([ADR 0013](docs/adr/0013-compose-first-kubernetes-optional.md)). 자세한 체크는 [docs/WORKFLOW.md](docs/WORKFLOW.md)의 5장에 있습니다.
-
-## 작업 방식
-
-- 작업 하나는 이슈 하나, 브랜치 하나, PR 하나입니다.
-- 브랜치는 develop에서 `feature/NN-이름` 으로 만들고, PR은 develop으로 보내며 본문에 `Closes #이슈번호` 를 적습니다.
-- develop과 main에 직접 푸시하지 않습니다.
