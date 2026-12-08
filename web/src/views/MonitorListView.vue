@@ -22,7 +22,7 @@ async function load() {
   try {
     monitors.value = await session.client.monitors(props.projectId)
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '모니터를 불러오지 못했다'
+    error.value = e instanceof ApiError ? e.message : '모니터를 불러오지 못함'
   }
 }
 
@@ -37,7 +37,7 @@ async function create() {
     form.value = { name: '', url: '', intervalSeconds: 60, expectedBody: '' }
     await load()
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '모니터를 만들지 못했다'
+    error.value = e instanceof ApiError ? e.message : '모니터를 만들지 못함'
   }
 }
 
@@ -125,13 +125,13 @@ watch(() => props.projectId, load, { immediate: true })
                   <span class="muted">{{ i.cause }}</span>
                   <a v-if="i.grafanaUrl" :href="i.grafanaUrl" target="_blank" rel="noopener">그라파나</a>
                 </li>
-                <li v-if="incidents[m.id]!.length === 0" class="muted">장애 기록이 없다</li>
+                <li v-if="incidents[m.id]!.length === 0" class="muted">장애 기록 없음</li>
               </ul>
             </td>
           </tr>
         </template>
         <tr v-if="monitors.length === 0">
-          <td colspan="7" class="empty">모니터가 없다</td>
+          <td colspan="7" class="empty">모니터 없음</td>
         </tr>
       </tbody>
     </table>

@@ -161,7 +161,7 @@ export class Client {
       const renewed = await this.refresh()
       if (!renewed) {
         this.onSignedOut()
-        throw new ApiError(401, '다시 로그인해야 한다')
+        throw new ApiError(401, '다시 로그인해야 함')
       }
       response = await this.send(method, path, body, authorized)
     }

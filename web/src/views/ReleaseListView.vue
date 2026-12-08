@@ -20,7 +20,7 @@ async function load() {
   try {
     releases.value = await session.client.releases(props.projectId)
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '릴리스를 불러오지 못했다'
+    error.value = e instanceof ApiError ? e.message : '릴리스를 불러오지 못함'
   }
 }
 
@@ -50,13 +50,13 @@ watch(() => props.projectId, load, { immediate: true })
           <td class="time" :title="dateTime(r.createdAt)">{{ relative(r.createdAt) }}</td>
           <td class="num">
             <span v-if="r.artifacts">{{ r.artifacts }}개</span>
-            <span v-else class="muted" title="이 릴리스의 브라우저 에러는 원본으로 되돌릴 수 없다">없음</span>
+            <span v-else class="muted" title="이 릴리스의 브라우저 에러는 원본으로 되돌릴 수 없음">없음</span>
           </td>
           <td class="num">{{ r.newIssues }}</td>
           <td class="num"><span :class="{ error: r.regressed > 0 }">{{ r.regressed }}</span></td>
         </tr>
         <tr v-if="releases.length === 0">
-          <td colspan="5" class="empty">등록된 릴리스가 없다. 빌드 뒤 scripts/upload-sourcemaps.sh 로 올린다</td>
+          <td colspan="5" class="empty">등록된 릴리스 없음. 빌드 뒤 scripts/upload-sourcemaps.sh 로 올림</td>
         </tr>
       </tbody>
     </table>

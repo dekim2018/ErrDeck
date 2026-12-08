@@ -15,7 +15,7 @@ async function load() {
     overview.value = await session.client.overview()
     error.value = ''
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '통합 화면을 불러오지 못했다'
+    error.value = e instanceof ApiError ? e.message : '통합 화면을 불러오지 못함'
   }
 }
 
@@ -48,12 +48,12 @@ onUnmounted(() => clearInterval(timer))
   <section class="page">
     <header class="page-head">
       <h1>전체 보기</h1>
-      <span v-if="overview && !overview.metricsAvailable" class="muted" title="요약 카드는 프로메테우스에서 읽는다">
-        프로메테우스에 닿지 않아 요약 카드를 비워 두었다
+      <span v-if="overview && !overview.metricsAvailable" class="muted" title="요약 카드는 프로메테우스에서 읽음">
+        프로메테우스에 닿지 않아 요약 카드를 비워 둠
       </span>
     </header>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <p v-if="overview && overview.systems.length === 0">아직 속한 시스템이 없다. 관리자가 시스템을 만들고 구성원으로 넣어야 한다.</p>
+    <p v-if="overview && overview.systems.length === 0">아직 속한 시스템 없음. 관리자가 시스템을 만들고 구성원으로 넣어야 함.</p>
 
     <article v-for="s in overview?.systems ?? []" :key="s.id" class="system-card">
       <header>
@@ -117,7 +117,7 @@ onUnmounted(() => clearInterval(timer))
                 </td>
                 <td class="num" :class="{ error: warn(p.card, 'poolPending') }">{{ p.card.poolPending ?? '–' }}</td>
               </template>
-              <td v-else colspan="6" class="muted small no-metrics">{{ p.platform === 'vue' ? '브라우저 프로젝트는 서버 지표가 없다' : '지표 없음' }}</td>
+              <td v-else colspan="6" class="muted small no-metrics">{{ p.platform === 'vue' ? '브라우저 프로젝트는 서버 지표 없음' : '지표 없음' }}</td>
               <td class="link"><a v-if="grafana(p) && p.card" :href="grafana(p)!" target="_blank" rel="noopener">그라파나</a></td>
             </tr>
           </tbody>

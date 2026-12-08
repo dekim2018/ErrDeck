@@ -14,13 +14,13 @@ function componentError() {
 
 function unhandledRejection() {
   last.value = '처리되지 않은 거절'
-  void Promise.reject(new Error('저장 요청이 거절되었다'))
+  void Promise.reject(new Error('저장 요청이 거절된 문제'))
 }
 
 function windowError() {
   last.value = '타이머 안의 에러'
   setTimeout(() => {
-    throw new RangeError('페이지 번호가 범위를 벗어났다')
+    throw new RangeError('페이지 번호가 범위를 벗어난 문제')
   })
 }
 
@@ -37,7 +37,7 @@ function manual() {
 <template>
   <main>
     <h1>ErrDeck 데모 화면</h1>
-    <p>버튼을 누르면 에러가 나고 Vue SDK 가 ingest 로 보낸다. 릴리스 {{ release }}</p>
+    <p>버튼을 누르면 에러가 나고 Vue SDK 가 ingest 로 보냄. 릴리스 {{ release }}</p>
     <button id="component-error" @click="componentError">컴포넌트 에러</button>
     <button id="unhandled-rejection" @click="unhandledRejection">처리되지 않은 거절</button>
     <button id="window-error" @click="windowError">타이머 안의 에러</button>

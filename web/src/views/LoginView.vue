@@ -22,7 +22,7 @@ async function submit() {
     const next = typeof route.query.next === 'string' ? route.query.next : '/'
     await router.push(next)
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '서버에 연결하지 못했다'
+    error.value = e instanceof ApiError ? e.message : '서버에 연결하지 못함'
   } finally {
     busy.value = false
   }

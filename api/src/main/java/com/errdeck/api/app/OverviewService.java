@@ -105,7 +105,7 @@ public class OverviewService {
             signal = Signal.DOWN;
         }
         if (card != null && card.up() != null && card.up() == 0) {
-            reasons.add("프로세스가 응답하지 않는다");
+            reasons.add("프로세스 응답 없음");
             signal = Signal.DOWN;
         }
         if (signal != Signal.DOWN) {
