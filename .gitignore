@@ -40,3 +40,6 @@ playwright-report/
 
 # Claude Code 로컬 안내 (저장소에 올리지 않음)
 /CLAUDE.md
+
+# 로컬 디자인 참고 문서 (저장소에 올리지 않음)
+/DESIGN.md
