@@ -5,7 +5,7 @@
 
 **[실측 결과](#실측-결과)** | **[결정 기록 (ADR 13개)](docs/adr/README.md)** | **[실험 기록](docs/EXPERIMENTS.md)** | **[전체 문서](docs/README.md)** | **[실행 방법](#실행-방법)**
 
-<!-- 화면 캡처를 넣을 자리: 통합 화면(시스템별 상태와 요약 카드) 또는 이슈 상세 화면 (예: docs/images/errdeck-main.png) -->
+![이슈 상세 화면: 같은 원인의 예외를 묶은 이슈의 횟수, 릴리스, 발생 추이, 스택트레이스](docs/images/errdeck-issue.png)
 
 ## 한눈에 보기
 
