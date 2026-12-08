@@ -1,7 +1,7 @@
 # ErrDeck
 
 여러 서비스의 **에러, 요청 성능, 가동 상태**를 한곳에서 모아 보는 셀프 호스팅 모니터링 플랫폼입니다.
-감시 대상에 SDK를 붙이면 예외와 요청 추적이 ErrDeck으로 들어오고, 같은 에러는 이슈 하나로 묶여 콘솔 화면에 보입니다. 포트폴리오 3번 프로젝트이고, 1번 [팬파라이브](https://github.com/dekim2018/FanPaLive)와 2번 [CoPage](https://github.com/dekim2018/CoPage)가 첫 고객입니다.
+감시 대상에 SDK를 붙이면 예외와 요청 추적이 ErrDeck으로 들어오고, 같은 에러는 이슈 하나로 묶여 콘솔 화면에 보입니다. 포트폴리오 3번째 프로젝트이고, 포트폴리오 1번 [팬파라이브](https://github.com/dekim2018/FanPaLive) 프로젝트와 2번 [CoPage](https://github.com/dekim2018/CoPage) 프로젝트의 모니터링을 수행합니다.
 
 **[실측 결과](#실측-결과)** | **[결정 기록 (ADR 13개)](docs/adr/README.md)** | **[실험 기록](docs/EXPERIMENTS.md)** | **[전체 문서](docs/README.md)** | **[실행 방법](#실행-방법)**
 
