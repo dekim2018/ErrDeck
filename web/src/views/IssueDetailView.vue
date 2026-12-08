@@ -26,7 +26,7 @@ async function load() {
   try {
     detail.value = await session.client.issue(props.issueId, period.value)
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '이슈를 불러오지 못했다'
+    error.value = e instanceof ApiError ? e.message : '이슈를 불러오지 못함'
   }
 }
 
@@ -37,7 +37,7 @@ async function setStatus(status: IssueStatus) {
     await session.client.changeStatus(props.issueId, status, extra)
     await load()
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '상태를 바꾸지 못했다'
+    error.value = e instanceof ApiError ? e.message : '상태를 바꾸지 못함'
   } finally {
     busy.value = false
   }
@@ -51,7 +51,7 @@ async function addComment() {
     comment.value = ''
     await load()
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '댓글을 남기지 못했다'
+    error.value = e instanceof ApiError ? e.message : '댓글을 남기지 못함'
   } finally {
     busy.value = false
   }
@@ -131,16 +131,16 @@ watch([() => props.issueId, period], load, { immediate: true })
         <RouterLink :to="{ name: 'trace', params: { systemId, traceId: detail.traceId } }" class="mono">{{ detail.traceId }}</RouterLink>
       </p>
     </section>
-    <section v-else class="panel"><p class="muted">30일 안의 원본이 없다. 건수만 남아 있다.</p></section>
+    <section v-else class="panel"><p class="muted">30일 안의 원본 없음. 건수만 남아 있음.</p></section>
 
     <section class="panel">
       <h2>댓글</h2>
       <ul class="comments">
         <li v-for="c in detail.comments" :key="c.id"><strong>{{ c.author }}</strong> <span class="muted">{{ relative(c.createdAt) }}</span><p>{{ c.body }}</p></li>
-        <li v-if="detail.comments.length === 0" class="muted">아직 댓글이 없다</li>
+        <li v-if="detail.comments.length === 0" class="muted">아직 댓글 없음</li>
       </ul>
       <form v-if="canEdit" class="comment-form" @submit.prevent="addComment">
-        <textarea v-model="comment" rows="3" placeholder="원인이나 조치를 남긴다" />
+        <textarea v-model="comment" rows="3" placeholder="원인이나 조치를 남겨 주세요" />
         <button class="primary" type="submit" :disabled="busy || !comment.trim()">남기기</button>
       </form>
     </section>

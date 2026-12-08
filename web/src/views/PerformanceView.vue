@@ -24,7 +24,7 @@ async function load() {
     table.value = await session.client.endpoints(props.projectId, period.value)
     await loadSlow()
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '성능 정보를 불러오지 못했다'
+    error.value = e instanceof ApiError ? e.message : '성능 정보를 불러오지 못함'
   }
 }
 
@@ -58,7 +58,7 @@ watch(() => [props.projectId, period.value], load, { immediate: true })
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
     <p v-if="table?.source === 'SAMPLES'" class="muted">
-      프로메테우스에서 이 프로젝트의 요청 지표를 읽지 못해 표본 트랜잭션으로 계산했다. 요청 수와 p95 는 실제와 다르다(8.1).
+      프로메테우스에서 이 프로젝트의 요청 지표를 읽지 못해 표본 트랜잭션으로 계산함. 요청 수와 p95 는 실제와 다를 수 있음(8.1).
     </p>
     <table class="issues">
       <thead>
@@ -77,7 +77,7 @@ watch(() => [props.projectId, period.value], load, { immediate: true })
           <td class="num"><span :class="{ error: e.errorRate >= 0.01 }">{{ (e.errorRate * 100).toFixed(1) }}%</span></td>
         </tr>
         <tr v-if="table && table.endpoints.length === 0">
-          <td colspan="4" class="empty">이 기간에 기록된 요청이 없다</td>
+          <td colspan="4" class="empty">이 기간에 기록된 요청 없음</td>
         </tr>
       </tbody>
     </table>
@@ -96,15 +96,15 @@ watch(() => [props.projectId, period.value], load, { immediate: true })
         <tr v-for="tx in slow" :key="tx.spanId">
           <td>
             <RouterLink :to="{ name: 'trace', params: { systemId, traceId: tx.traceId } }" class="mono">{{ tx.name }}</RouterLink>
-            <span v-if="repeated(tx) >= 10" class="badge warn" title="같은 쿼리가 연속으로 반복되었다(8.5)">반복 쿼리 ×{{ repeated(tx) }}</span>
-            <span v-if="tx.partial" class="badge" title="표본으로 뽑히지 않았지만 에러나 느림으로 남긴 것. 앞뒤 서비스의 구간이 없다">부분</span>
+            <span v-if="repeated(tx) >= 10" class="badge warn" title="같은 쿼리가 연속으로 반복됨(8.5)">반복 쿼리 ×{{ repeated(tx) }}</span>
+            <span v-if="tx.partial" class="badge" title="표본으로 뽑히지 않았지만 에러나 느림으로 남긴 것. 앞뒤 서비스의 구간 없음">부분</span>
           </td>
           <td class="num">{{ tx.durationMs.toLocaleString() }}ms</td>
           <td><span :class="{ error: tx.status === 'error' || tx.status.startsWith('5') }">{{ tx.status }}</span></td>
           <td class="time" :title="dateTime(tx.timestamp)">{{ relative(tx.timestamp) }}</td>
         </tr>
         <tr v-if="slow.length === 0">
-          <td colspan="4" class="empty">기록된 트랜잭션이 없다. SDK 의 errdeck.tracing 설정을 확인한다</td>
+          <td colspan="4" class="empty">기록된 트랜잭션 없음. SDK 의 errdeck.tracing 설정을 확인해야 함</td>
         </tr>
       </tbody>
     </table>

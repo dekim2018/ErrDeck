@@ -34,7 +34,7 @@ async function load() {
       session.client.notifications(props.projectId),
     ])
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '알림 규칙을 불러오지 못했다'
+    error.value = e instanceof ApiError ? e.message : '알림 규칙을 불러오지 못함'
   }
 }
 
@@ -51,7 +51,7 @@ async function create() {
     form.value.target = ''
     await load()
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '규칙을 만들지 못했다'
+    error.value = e instanceof ApiError ? e.message : '규칙을 만들지 못함'
   }
 }
 
@@ -91,7 +91,7 @@ watch(() => props.projectId, load, { immediate: true })
           <td class="actions"><button type="button" @click="toggle(r)">{{ r.enabled ? '끄기' : '켜기' }}</button></td>
         </tr>
         <tr v-if="rules.length === 0">
-          <td colspan="4" class="empty">규칙이 없다</td>
+          <td colspan="4" class="empty">규칙 없음</td>
         </tr>
       </tbody>
     </table>
@@ -133,7 +133,7 @@ watch(() => props.projectId, load, { immediate: true })
           <td class="time" :title="dateTime(n.createdAt)">{{ relative(n.createdAt) }}</td>
         </tr>
         <tr v-if="sent.length === 0">
-          <td colspan="3" class="empty">보낸 알림이 없다</td>
+          <td colspan="3" class="empty">보낸 알림 없음</td>
         </tr>
       </tbody>
     </table>

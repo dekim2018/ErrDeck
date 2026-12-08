@@ -34,7 +34,7 @@ async function load() {
       page: page.value,
     })
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '이슈를 불러오지 못했다'
+    error.value = e instanceof ApiError ? e.message : '이슈를 불러오지 못함'
     issues.value = []
   } finally {
     loading.value = false
@@ -108,7 +108,7 @@ watch(page, load)
           <td class="time" :title="issue.firstSeen">{{ relative(issue.firstSeen) }}</td>
         </tr>
         <tr v-if="!loading && issues.length === 0">
-          <td colspan="5" class="empty">조건에 맞는 이슈가 없다</td>
+          <td colspan="5" class="empty">조건에 맞는 이슈 없음</td>
         </tr>
       </tbody>
     </table>

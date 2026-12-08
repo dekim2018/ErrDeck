@@ -11,7 +11,7 @@ public class OrderService {
 
     public String place(String orderId) {
         // 감시 대상의 흔한 장애: DB 연결이 모자라 모든 요청이 같은 예외를 던진다(5.1).
-        throw new DemoFailure("주문 " + orderId + " 을 저장하지 못했다",
+        throw new DemoFailure("주문 " + orderId + " 을 저장하지 못한 문제",
                 new java.sql.SQLTransientConnectionException("HikariPool-1 - Connection is not available, request timed out after 3000ms"));
     }
 
@@ -23,6 +23,6 @@ public class OrderService {
 
     @Async
     public void notifyShipping(String orderId) {
-        throw new IllegalStateException("배송 알림 " + orderId + " 을 보내지 못했다");
+        throw new IllegalStateException("배송 알림 " + orderId + " 을 보내지 못한 문제");
     }
 }

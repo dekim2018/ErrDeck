@@ -78,7 +78,7 @@ class DemoApplicationTest {
                 "com.errdeck.demo.DemoFailure",
                 "java.lang.ArrayIndexOutOfBoundsException",
                 "java.lang.IllegalStateException"));
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(messages()).contains("정산 배치가 실패했다"));
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(messages()).contains("정산 배치가 실패한 문제"));
         assertThat(types()).doesNotContain("org.springframework.web.server.ResponseStatusException");
 
         Event handled = EVENTS.stream().filter(e -> e.primaryException().type().equals("com.errdeck.demo.DemoFailure")).findFirst().orElseThrow();

@@ -60,7 +60,7 @@ async function load() {
   try {
     txs.value = await session.client.trace(props.traceId)
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : '추적을 불러오지 못했다'
+    error.value = e instanceof ApiError ? e.message : '추적을 불러오지 못함'
   }
 }
 
@@ -81,7 +81,7 @@ watch(() => props.traceId, load, { immediate: true })
         <div class="wf-label" :style="{ paddingLeft: `${r.depth * 14}px` }" :title="r.label">
           <span :class="{ error: r.error }">{{ r.label }}</span>
           <span class="muted"> {{ r.detail }}</span>
-          <span v-if="r.repeat >= 10" class="badge warn" title="같은 내용이 연속으로 반복되어 하나로 접었다(8.5)">반복 ×{{ r.repeat }}</span>
+          <span v-if="r.repeat >= 10" class="badge warn" title="같은 내용이 연속으로 반복되어 하나로 접음(8.5)">반복 ×{{ r.repeat }}</span>
           <span v-else-if="r.repeat > 1" class="muted"> ×{{ r.repeat }}</span>
         </div>
         <div class="wf-track">

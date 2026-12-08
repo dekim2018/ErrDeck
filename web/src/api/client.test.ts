@@ -47,7 +47,7 @@ describe('Client', () => {
     const client = new Client((async () => json(401, { detail: '만료' })) as typeof fetch, onSignedOut)
     client.setToken('old')
 
-    await expect(client.me()).rejects.toEqual(new ApiError(401, '다시 로그인해야 한다'))
+    await expect(client.me()).rejects.toEqual(new ApiError(401, '다시 로그인해야 함'))
     expect(onSignedOut).toHaveBeenCalledOnce()
   })
 

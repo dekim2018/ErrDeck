@@ -11,6 +11,6 @@ public class ScheduledFailure {
 
     @Scheduled(fixedDelayString = "${demo.scheduled-failure.interval}", initialDelayString = "${demo.scheduled-failure.interval}")
     public void settle() {
-        throw new IllegalStateException("정산 배치가 실패했다");
+        throw new IllegalStateException("정산 배치가 실패한 문제");
     }
 }

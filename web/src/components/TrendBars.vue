@@ -24,5 +24,5 @@ const barWidth = computed(() => (props.buckets.length ? width / props.buckets.le
       <title>{{ dateTime(b.start) }}, {{ b.times }}건</title>
     </rect>
   </svg>
-  <p v-if="buckets.length === 0" class="muted">이 기간에 발생한 것이 없다</p>
+  <p v-if="buckets.length === 0" class="muted">이 기간에 발생한 것 없음</p>
 </template>
