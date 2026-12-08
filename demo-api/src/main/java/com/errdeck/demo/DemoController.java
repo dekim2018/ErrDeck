@@ -48,7 +48,7 @@ public class DemoController {
 
     @GetMapping("/demo/bad-request")
     public String badRequest() {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "수량은 1 이상이어야 한다");
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "수량은 1 이상이어야 함");
     }
 
     @GetMapping("/demo/ok")

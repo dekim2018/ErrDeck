@@ -67,7 +67,7 @@ watch(
             <li v-if="(workspace.projects[system.id] ?? []).length === 0" class="empty">프로젝트 없음</li>
           </ul>
         </div>
-        <p v-if="session.systems.length === 0" class="empty">속한 시스템이 없다</p>
+        <p v-if="session.systems.length === 0" class="empty">속한 시스템 없음</p>
       </nav>
       <footer>
         <span class="who">{{ session.user?.email }}</span>

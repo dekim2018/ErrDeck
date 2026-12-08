@@ -12,6 +12,6 @@ public class DemoExceptionHandler {
 
     @ExceptionHandler(DemoFailure.class)
     public ResponseEntity<Map<String, String>> failure(DemoFailure e) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "주문을 처리하지 못했다"));
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", "주문을 처리하지 못함"));
     }
 }
