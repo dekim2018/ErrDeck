@@ -37,3 +37,6 @@ playwright-report/
 # 로컬에서 api 와 worker 가 쓰는 소스맵 볼륨
 /data/
 /scripts/experiments/.run/
+
+# Claude Code 로컬 안내 (저장소에 올리지 않음)
+/CLAUDE.md
