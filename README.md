@@ -3,7 +3,7 @@
 여러 서비스의 **에러, 요청 성능, 가동 상태**를 한곳에서 모아 보는 셀프 호스팅 모니터링 플랫폼입니다.
 감시 대상에 SDK를 붙이면 예외와 요청 추적이 ErrDeck으로 들어오고, 같은 에러는 이슈 하나로 묶여 콘솔 화면에 보입니다. 포트폴리오 3번째 프로젝트이고, 포트폴리오 1번 [팬파라이브](https://github.com/dekim2018/FanPaLive) 프로젝트와 2번 [CoPage](https://github.com/dekim2018/CoPage) 프로젝트의 모니터링을 수행합니다.
 
-**[실측 결과](#실측-결과)** | **[결정 기록 (ADR 13개)](docs/adr/README.md)** | **[실험 기록](docs/EXPERIMENTS.md)** | **[전체 문서](docs/README.md)** | **[실행 방법](#실행-방법)**
+**[실측 결과](#실측-결과)** | **[결정 기록 (ADR 14개)](docs/adr/README.md)** | **[실험 기록](docs/EXPERIMENTS.md)** | **[전체 문서](docs/README.md)** | **[실행 방법](#실행-방법)**
 
 ![이슈 상세 화면: 같은 원인의 예외를 묶은 이슈의 횟수, 릴리스, 발생 추이, 스택트레이스](docs/images/errdeck-issue.png)
 
@@ -89,7 +89,7 @@ flowchart LR
 
 ## 핵심 문제 해결
 
-설계마다 고른 방법과 버린 방법을 함께 남겼습니다. 결정 13개는 [ADR](docs/adr/README.md), 작업 중 정한 것은 [CHOICES](docs/CHOICES.md)에 있습니다.
+설계마다 고른 방법과 버린 방법을 함께 남겼습니다. 결정 14개는 [ADR](docs/adr/README.md), 작업 중 정한 것은 [CHOICES](docs/CHOICES.md)에 있습니다.
 
 ### 1. 프로세스를 도메인이 아니라 부하 성격으로 나누기
 
