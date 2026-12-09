@@ -2,6 +2,7 @@
 """대용량 조회 실험(61 이슈). 30일치 이벤트 1억 건이 쌓인 프로젝트에서 콘솔 조회가 얼마나 걸리는가.
 
     python3 scripts/experiments/volume.py [--events=100000000] [--issues=10000] [--transactions=10000000] [--skip-fill]
+    python3 scripts/experiments/volume.py --skip-fill --sequential   # 넣어 둔 데이터로 단건 응답 시간만
 
 지금까지의 실험은 몇 분짜리 부하라 저장소에 쌓인 양이 적었다. 이 실험은 30일 보관(10.2) 기간을 꽉 채운 상태를 만든다.
 데이터는 수집 경로(ingest, worker)를 거치지 않고 저장소에 바로 넣는다. 수집 경로의 처리량은 18.2, 18.3 에서 이미 쟀고,
@@ -55,6 +56,8 @@ EVENTS = arg("events", 100_000_000)
 ISSUES = arg("issues", 10_000)
 TRANSACTIONS = arg("transactions", 10_000_000)
 SKIP_FILL = "--skip-fill" in sys.argv
+# 원본 넣기가 중간에 멈췄을 때 그 날(1~30)부터 이어서 넣는다. 건수와 그 앞날의 원본은 그대로 둔다.
+RAW_FROM = arg("raw-from", 1)
 
 
 def psql(sql, *extra):
@@ -155,8 +158,9 @@ def sql_string(s):
     return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
-def fill_events(project, now):
-    """분마다 min(건수, 100)개의 원본. 하루씩 끊어 넣어 GROUP BY 의 메모리를 묶는다."""
+def fill_events(project, now, first_day=1):
+    """분마다 min(건수, 100)개의 원본. 하루씩 끊어 넣어 GROUP BY 의 메모리를 묶는다. 원본 한 행이 8KB 가 넘어 기본 블록
+    (6만 5천 행)으로 만들면 ClickHouse 메모리 상한(1.5GB)을 넘으므로 블록을 작게 둔다."""
     template = payload_template()
     r.log(f"원본 틀: {'데모 앱 원본 ' + str(len(template)) + '바이트' if template else '없음, loadgen 모양'}")
     if template is None:
@@ -167,10 +171,26 @@ def fill_events(project, now):
                 {"module": f"com.errdeck.volume.Service{k}", "function": f"handle{k}", "filename": "Service.java",
                  "lineno": 100 + k, "in_app": k < 4} for k in range(24)]}],
         }, ensure_ascii=False)
-    total = 0
     start, _ = window(now, 30)
-    for d in range(30):
+    for d in range(first_day - 1, 30):
         day_from, day_to = start + d * DAY, start + (d + 1) * DAY
+        for attempt in range(5):
+            # 날짜가 곧 파티션이라, 실패한 날은 파티션째 지우고 다시 넣으면 반쯤 들어간 행이 남지 않는다.
+            # 이 프로젝트만 쓰는 실험 환경이라 다른 프로젝트의 같은 날 원본도 함께 지워진다.
+            ch(f"ALTER TABLE events DROP PARTITION '{time.strftime('%Y-%m-%d', time.gmtime(day_from))}'")
+            wait_merges(quiet=True)
+            try:
+                insert_day(project, template, day_from, day_to)
+                break
+            except RuntimeError as e:
+                if "MEMORY_LIMIT_EXCEEDED" not in str(e) or attempt == 4:
+                    raise
+                r.log(f"원본 {d + 1}일째 메모리 상한, 다시 넣음")
+        r.log(f"원본 {d + 1}/30 일")
+    return int(ch(f"SELECT count() FROM events WHERE project_id = {project}"))
+
+
+def insert_day(project, template, day_from, day_to):
         ch(f"""INSERT INTO events (project_id, event_id, fingerprint, timestamp, received_at, environment, release, level,
                                    exc_type, message, user_hash, trace_id, tags, restored, payload)
                SELECT project_id, generateUUIDv4(k) AS id, fingerprint, ts, ts + toIntervalMillisecond(rand(k) % 900),
@@ -189,10 +209,9 @@ def fill_events(project, now):
                    GROUP BY project_id, fingerprint, minute
                )
                ARRAY JOIN range(keep) AS k
-               ARRAY JOIN [minute + toIntervalMillisecond(rand(k) % 60000)] AS ts""", timeout=3600)
-        r.log(f"원본 {d + 1}/30 일")
-    total = int(ch(f"SELECT count() FROM events WHERE project_id = {project}"))
-    return total
+               ARRAY JOIN [minute + toIntervalMillisecond(rand(k) % 60000)] AS ts
+               SETTINGS max_block_size = 4096, max_threads = 1, max_insert_threads = 1,
+                        min_insert_block_size_rows = 16384, min_insert_block_size_bytes = 67108864""", timeout=3600)
 
 
 def fill_issues(project):
@@ -258,7 +277,7 @@ def fill_transactions(project, now):
     return done
 
 
-def wait_merges(limit_s=1800):
+def wait_merges(limit_s=1800, quiet=False):
     """넣은 뒤 병합이 잦아들 때까지. 병합 중에 재면 병합이 쓰는 CPU 가 조회 시간에 섞인다."""
     deadline = time.time() + limit_s
     while time.time() < deadline:
@@ -266,6 +285,8 @@ def wait_merges(limit_s=1800):
         parts = int(ch("SELECT max(c) FROM (SELECT count() c FROM system.parts WHERE database = 'errdeck' AND active "
                        "GROUP BY table, partition)"))
         if merging == 0 and parts <= 20:
+            return
+        if quiet and merging == 0:
             return
         r.log(f"병합 기다림: 진행 중 {merging}, 파티션당 최대 파트 {parts}")
         time.sleep(15)
@@ -333,6 +354,8 @@ def measure(project):
     ]
     rate, seconds = arg("rate", 5), arg("seconds", 30)
     out = {"heavy_issue_id": heavy, "plain_issue_id": plain, "trace_id": trace, "cases": {}}
+    if "--sequential" in sys.argv:
+        return sequential(cases, token, out)
     for name, url in cases:
         r.log(name)
         r.loadgen("http", f"--url={url}", f"--bearer={token}", "--rate=2", "--duration=5s", "--timeout=15s")  # 예열
@@ -359,6 +382,35 @@ def measure(project):
     return out
 
 
+def sequential(cases, token, out, runs=10):
+    """한 번에 하나씩 보낸 단건 응답 시간. 초당 5번에서는 무거운 조회가 동시 8개 상한에 쌓여 대기 시간이 섞이므로,
+    조회 하나의 값은 따로 잰다. 호스트에서 api 의 공개 포트로 보낸다."""
+    import urllib.error
+    import urllib.request
+    for name, url in cases:
+        url = url.replace("http://api:8081", r.API)
+        times, codes = [], {}
+        for i in range(2 + runs):
+            req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+            t = time.perf_counter()
+            try:
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    resp.read()
+                    code = resp.status
+            except urllib.error.HTTPError as e:
+                code = e.code
+            ms = (time.perf_counter() - t) * 1000
+            if i >= 2:  # 앞 2번은 예열
+                times.append(ms)
+                codes[str(code)] = codes.get(str(code), 0) + 1
+        times.sort()
+        res = {"codes": codes, "p50": round(times[len(times) // 2], 1), "max": round(times[-1], 1),
+               "min": round(times[0], 1)}
+        out["cases"][name] = res
+        r.log(f"{name} {json.dumps(res, ensure_ascii=False)}")
+    return out
+
+
 def main():
     commit = r.sh(["git", "rev-parse", "--short", "HEAD"]).strip()
     started = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -368,13 +420,20 @@ def main():
     result = {"experiment": "volume", "commit": commit, "started": started, "project": project,
               "params": {"events": EVENTS, "issues": ISSUES, "transactions": TRANSACTIONS}}
     if not SKIP_FILL:
-        clear(project)
-        now = int(time.time())
-        t0 = time.time()
-        result["fill"] = {"events_received": fill_counts(project, now)}
-        result["fill"]["counts_s"] = round(time.time() - t0)
+        result["fill"] = {}
+        if RAW_FROM == 1:
+            clear(project)
+            now = int(time.time())
+            (ROOT / "scripts/experiments/.run").mkdir(parents=True, exist_ok=True)
+            (ROOT / "scripts/experiments/.run/volume-now").write_text(str(now))
+            t0 = time.time()
+            result["fill"]["events_received"] = fill_counts(project, now)
+            result["fill"]["counts_s"] = round(time.time() - t0)
+        else:
+            # 이어서 넣을 때는 처음 실행의 기준 시각을 써야 날짜 구간이 맞는다.
+            now = int((ROOT / "scripts/experiments/.run/volume-now").read_text())
         t1 = time.time()
-        result["fill"]["raw_events"] = fill_events(project, now)
+        result["fill"]["raw_events"] = fill_events(project, now, RAW_FROM)
         result["fill"]["raw_s"] = round(time.time() - t1)
         result["fill"]["issues"] = fill_issues(project)
         t2 = time.time()
@@ -386,7 +445,8 @@ def main():
     r.log(json.dumps(result["storage"], ensure_ascii=False))
     result["measure"] = measure(project)
     r.RUN.mkdir(parents=True, exist_ok=True)
-    path = r.RUN / f"volume-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    suffix = "-sequential" if "--sequential" in sys.argv else ""
+    path = r.RUN / f"volume{suffix}-{time.strftime('%Y%m%d-%H%M%S')}.json"
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2))
     print(json.dumps(result, ensure_ascii=False, indent=2))
     print(f"결과: {path.relative_to(ROOT)}")
