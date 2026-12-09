@@ -88,7 +88,9 @@ public abstract class TestInfra {
                         .replace("${worker_user}", "errdeck_worker")
                         .replace("${worker_password}", "errdeck_worker")
                         .replace("${api_user}", "errdeck_api")
-                        .replace("${api_password}", "errdeck_api");
+                        .replace("${api_password}", "errdeck_api")
+                        // 굵은 집계의 경계 시각(api 의 010). worker 테스트는 분 단위 집계만 보므로 먼 미래로 두어 구체화 뷰가 받지 않게 한다.
+                        .replace("${rollup_cutoff}", "4102444800");
                 for (String statement : sql.split(";\\s*(\\n|$)")) {
                     if (statement.lines().anyMatch(l -> !l.isBlank() && !l.strip().startsWith("--"))) {
                         execute(url, statement);
