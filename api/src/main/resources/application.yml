@@ -55,6 +55,9 @@ errdeck:
     worker-password: ${ERRDECK_CLICKHOUSE_WORKER_PASSWORD:errdeck_worker}
     api-user: errdeck_api
     api-password: ${ERRDECK_CLICKHOUSE_API_PASSWORD:errdeck_api}
+    # 굵은 집계(ADR 0014). 경계 시각 직전의 이벤트가 대기열을 지나 분 단위 집계에 들어올 때까지 기다린 뒤 옮긴다.
+    rollup-backfill-delay: 10m
+    rollup-backfill-timeout: 10m
   auth:
     # HS256 서명 키. 32바이트 이상. 로컬 개발용 기본값이며 배포 환경은 반드시 ERRDECK_JWT_SECRET 으로 바꾼다(25 작업).
     jwt-secret: ${ERRDECK_JWT_SECRET:local-development-only-secret-change-me-0123456789}
