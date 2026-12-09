@@ -36,7 +36,15 @@ public final class ScopedQuery {
     private static final Pattern PARAMETER = Pattern.compile("[a-z][a-z0-9_]*");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS").withZone(ZoneOffset.UTC);
 
+    /**
+     * 굵기가 다른 집계 테이블 하나의 구간. {@link #fromSegments} 가 구간마다 프로젝트 조건과 기간 조건을 넣어 이어 붙인다.
+     */
+    public record Segment(String table, String timeColumn, Instant from, Instant to) {
+    }
+
     private final String table;
+    private final List<Segment> segments;
+    private final List<String> segmentColumns;
     private final TreeSet<Long> projectIds;
     private final String timeColumn;
     private final Instant from;
@@ -49,6 +57,11 @@ public final class ScopedQuery {
     private Integer limit;
 
     private ScopedQuery(String table, Collection<Long> projectIds, String timeColumn, Instant from, Instant to) {
+        this(table, List.of(), List.of(), projectIds, timeColumn, from, to);
+    }
+
+    private ScopedQuery(String table, List<Segment> segments, List<String> segmentColumns, Collection<Long> projectIds,
+                        String timeColumn, Instant from, Instant to) {
         if (!IDENTIFIER.matcher(table).matches() || !IDENTIFIER.matcher(timeColumn).matches()) {
             throw new IllegalArgumentException("테이블과 시각 열 이름이 틀렸다");
         }
@@ -59,6 +72,8 @@ public final class ScopedQuery {
             throw new ApiException(ApiException.Kind.BAD_REQUEST, "조회 기간은 최대 30일이다");
         }
         this.table = table;
+        this.segments = List.copyOf(segments);
+        this.segmentColumns = List.copyOf(segmentColumns);
         this.projectIds = new TreeSet<>(projectIds);
         this.timeColumn = timeColumn;
         this.from = from;
@@ -70,6 +85,33 @@ public final class ScopedQuery {
      */
     public static ScopedQuery from(String table, Collection<Long> visibleProjectIds, String timeColumn, Instant from, Instant to) {
         return new ScopedQuery(table, visibleProjectIds, timeColumn, from, to);
+    }
+
+    /**
+     * 기간을 나눈 구간들을 각자의 테이블에서 읽어 UNION ALL 로 이은 것을 원본으로 삼는다. 구간마다 프로젝트 조건과 그 구간의 기간
+     * 조건이 들어간다. 바깥 쿼리는 {@code columns} 만 볼 수 있다.
+     *
+     * @param segments 겹치지 않는 구간. 처음 구간의 시작부터 마지막 구간의 끝까지가 30일을 넘으면 거부한다
+     * @param columns  구간마다 꺼낼 열. 모든 테이블에 같은 이름으로 있어야 한다
+     */
+    public static ScopedQuery fromSegments(List<Segment> segments, Collection<Long> visibleProjectIds, String... columns) {
+        if (segments.isEmpty() || columns.length == 0) {
+            throw new IllegalArgumentException("구간과 열이 하나 이상 있어야 한다");
+        }
+        for (Segment segment : segments) {
+            if (!IDENTIFIER.matcher(segment.table()).matches() || !IDENTIFIER.matcher(segment.timeColumn()).matches()
+                    || !segment.from().isBefore(segment.to())) {
+                throw new IllegalArgumentException("구간이 틀렸다: " + segment);
+            }
+        }
+        for (String column : columns) {
+            if (!IDENTIFIER.matcher(column).matches()) {
+                throw new IllegalArgumentException("열 이름이 틀렸다: " + column);
+            }
+        }
+        Instant from = segments.stream().map(Segment::from).min(Instant::compareTo).orElseThrow();
+        Instant to = segments.stream().map(Segment::to).max(Instant::compareTo).orElseThrow();
+        return new ScopedQuery("segments", segments, List.of(columns), visibleProjectIds, "segment_time", from, to);
     }
 
     public ScopedQuery select(String... expressions) {
@@ -106,11 +148,20 @@ public final class ScopedQuery {
         if (select.isEmpty()) {
             throw new IllegalStateException("SELECT 할 열이 없다");
         }
-        StringBuilder sql = new StringBuilder("SELECT ").append(String.join(", ", select))
-                .append(" FROM ").append(table)
-                .append(" WHERE ").append(projectIds.isEmpty() ? "0" : "project_id IN {scope_projects:Array(UInt32)}")
-                .append(" AND ").append(timeColumn).append(" >= {scope_from:DateTime64(3)}")
-                .append(" AND ").append(timeColumn).append(" < {scope_to:DateTime64(3)}");
+        StringBuilder sql = new StringBuilder("SELECT ").append(String.join(", ", select));
+        if (segments.isEmpty()) {
+            sql.append(" FROM ").append(table)
+                    .append(" WHERE ").append(scope()).append(timeRange(timeColumn, "scope_from", "scope_to"));
+        } else {
+            sql.append(" FROM (");
+            for (int i = 0; i < segments.size(); i++) {
+                Segment segment = segments.get(i);
+                sql.append(i == 0 ? "" : " UNION ALL ")
+                        .append("SELECT ").append(String.join(", ", segmentColumns)).append(" FROM ").append(segment.table())
+                        .append(" WHERE ").append(scope()).append(timeRange(segment.timeColumn(), "scope_from_" + i, "scope_to_" + i));
+            }
+            sql.append(") WHERE 1");
+        }
         for (String condition : conditions) {
             sql.append(" AND (").append(condition).append(')');
         }
@@ -126,12 +177,26 @@ public final class ScopedQuery {
         return sql.toString();
     }
 
+    private String scope() {
+        return projectIds.isEmpty() ? "0" : "project_id IN {scope_projects:Array(UInt32)}";
+    }
+
+    private static String timeRange(String column, String fromParameter, String toParameter) {
+        return " AND " + column + " >= {" + fromParameter + ":DateTime64(3)} AND " + column + " < {" + toParameter + ":DateTime64(3)}";
+    }
+
     /** ClickHouse HTTP 인터페이스에 {@code param_이름} 으로 넘길 값. */
     public Map<String, String> parameters() {
         Map<String, String> all = new LinkedHashMap<>();
         all.put("scope_projects", format(projectIds));
-        all.put("scope_from", DATE_TIME.format(from));
-        all.put("scope_to", DATE_TIME.format(to));
+        if (segments.isEmpty()) {
+            all.put("scope_from", DATE_TIME.format(from));
+            all.put("scope_to", DATE_TIME.format(to));
+        }
+        for (int i = 0; i < segments.size(); i++) {
+            all.put("scope_from_" + i, DATE_TIME.format(segments.get(i).from()));
+            all.put("scope_to_" + i, DATE_TIME.format(segments.get(i).to()));
+        }
         all.putAll(parameters);
         return all;
     }
